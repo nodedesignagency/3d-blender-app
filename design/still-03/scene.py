@@ -104,26 +104,34 @@ near, far = im.filter(ImageFilter.GaussianBlur(PX * .012)), im.filter(ImageFilte
 heat = Image.merge('RGB', (im, near, far)); hp = os.path.join(tempfile.mkdtemp(), 'heat.png'); heat.save(hp); img = bpy.data.images.load(hp); img.colorspace_settings.name = 'Non-Color'
 def heatmap(M):
     mp = M.n('ShaderNodeMapping'); mp.inputs['Location'].default_value = (.5, .5, 0); mp.inputs['Scale'].default_value = (1/W, 1/H, 1); M.link(M.co, mp.inputs[0]); tx = M.n('ShaderNodeTexImage', extension='EXTEND'); tx.image = img; M.link(mp.outputs[0], tx.inputs[0]); sp = M.n('ShaderNodeSeparateColor'); M.link(tx.outputs[0], sp.inputs[0]); return sp.outputs
+HEAT = []
+def heat_of(M): v = M.n('ShaderNodeValue'); v.outputs[0].default_value = 1; HEAT.append(v); return v.outputs[0]
 # in the letters: brightest in the middle of a stroke, patchy, cooling from the edges in
-hot = Mat('hot', (.03, .02, .02), .6, .5); _, nr, _ = heatmap(hot); level = hot.math('MULTIPLY', hot.math('POWER', nr, 1.5), hot.noise((9, 9, 9), 7, .68, (.66, 1.10), (.32, .62)))
+hot = Mat('hot', (.42, .42, .44), .33, 1).worn((4, 150, 4), .10, .10, .0016); _, nr, _ = heatmap(hot); hh = heat_of(hot); level = hot.math('MULTIPLY', hot.math('MULTIPLY', hot.math('POWER', nr, 1.5), hot.noise((9, 9, 9), 7, .68, (.66, 1.10), (.32, .62))), hh)
+tint = hot.n('ShaderNodeValToRGB'); hot.link(hot.math('ADD', nr, hot.noise((3, 3, 3), 4, .6, (-.16, .16), (.3, .7))), tint.inputs[0]); te = tint.color_ramp.elements       # the colours steel keeps once it has cooled
+te[0].position = .40; te[0].color = (.30, .215, .12, 1); te[1].position = .84; te[1].color = (.30, .305, .32, 1)
+for p, c in ((.52, (.215, .155, .145, 1)), (.62, (.17, .165, .205, 1)), (.72, (.20, .225, .27, 1))): q = te.new(p); q.color = c
+scale = hot.n('ShaderNodeMix', data_type='RGBA'); hot.link(hot.math('MINIMUM', hot.math('MULTIPLY', hh, 4.0), 1.0), scale.inputs[0]); hot.link(tint.outputs[0], scale.inputs[6]); scale.inputs[7].default_value = (.02, .014, .012, 1); hot.link(scale.outputs[2], hot.b.inputs['Base Color'])
 ramp = hot.n('ShaderNodeValToRGB'); hot.link(level, ramp.inputs[0]); e = ramp.color_ramp.elements; e[0].position = .10; e[0].color = (.10, .004, .001, 1); e[1].position = .95; e[1].color = (1, .46, .030, 1)
 for p, c in ((.35, (.55, .030, .0005, 1)), (.62, (1, .20, .002, 1))): q = e.new(p); q.color = c
-hot.link(ramp.outputs[0], hot.b.inputs['Emission Color']); hot.link(hot.math('ADD', hot.math('MULTIPLY', level, 2.1), .30), hot.b.inputs['Emission Strength']); name.data.materials[0] = hot.done()
+hot.link(ramp.outputs[0], hot.b.inputs['Emission Color']); hot.link(hot.math('ADD', hot.math('MULTIPLY', level, 2.1), hot.math('MULTIPLY', hh, .30)), hot.b.inputs['Emission Strength']); name.data.materials[0] = hot.done()
 # round them: the black metal glows a dull red and has gone rougher
 _, nr, fr = heatmap(mat_black); mat_black.b.inputs['Emission Color'].default_value = (1, .06, .008, 1)
-mat_black.link(mat_black.math('ADD', mat_black.math('MULTIPLY', mat_black.math('POWER', nr, 2.2), .42), mat_black.math('MULTIPLY', fr, .035)), mat_black.b.inputs['Emission Strength']); mat_black.done()
+mat_black.link(mat_black.math('MULTIPLY', mat_black.math('ADD', mat_black.math('MULTIPLY', mat_black.math('POWER', nr, 2.2), .42), mat_black.math('MULTIPLY', fr, .035)), heat_of(mat_black)), mat_black.b.inputs['Emission Strength']); mat_black.done()
 
 # ---------- the card
 card = prism('card', rounded(W, H, CR), 0, T, mat_black.m, .013, cutedge, 1); name.location.z = T; cut(card, name)
 bm = bmesh.new(); bm.from_mesh(card.data)                  # the black coat has cracked off the stamp's edge and shows bright steel
 rim = [e for e in bm.edges if len(e.link_faces) == 2 and all(abs(v.co.z - T) < 1e-4 and abs(v.co.x) < W/2 - .06 and abs(v.co.y) < H/2 - .06 for v in e.verts) and sorted(abs(f.normal.z) > .9 for f in e.link_faces) == [False, True]]
 bmesh.ops.bevel(bm, geom=rim, offset=.0075, segments=1, affect='EDGES', profile=.5, material=1, clamp_overlap=True); bm.to_mesh(card.data); bm.free(); print('rim edges', len(rim))
-c = prism('chip well', rounded(.50, .40, .07), T - .012, T + .1, seam, loc=(-W/2 + .62, H/2 - .56, 0)); cut(card, c)
+blank = prism('blank card', rounded(W, H, CR), 0, T, mat_black.m, .013, cutedge, 1); blank.hide_render = True
+for o in (card, blank): cut(o, prism('chip well', rounded(.50, .40, .07), T - .012, T + .1, seam, loc=(-W/2 + .62, H/2 - .56, 0)))
 pads = [prism('pad', rounded(w, h, .022, 4), T - .012, T + .001, chip, .004, loc=(-W/2 + .62 + x, H/2 - .56 + y, 0)) for x, y, w, h in ((-.165, .125, .14, .105), (-.165, 0, .14, .115), (-.165, -.125, .14, .105), (.165, .125, .14, .105), (.165, 0, .14, .115), (.165, -.125, .14, .105), (0, 0, .165, .355))]
 turn = bpy.data.objects.new('card on the rollers', None); sc.collection.objects.link(turn)
-for o in (card, *pads): o.parent = turn
+for o in (card, blank, *pads): o.parent = turn
 turn.rotation_euler.z = math.radians(-2.2); turn.location = (.02, -.06, .003)
 
+before = set(bpy.data.objects)
 # ---------- the press: a die the size of the card, a holder, and a ram too big for the screen
 prism('die', rounded(W + .05, H + .05, CR + .02), GAP, GAP + .46, die, .026, worn, 2); prism('die line', rounded(W - .05, H - .05, CR), GAP + .46, GAP + .50, void)
 prism('holder', box(-2.22, 2.22, -1.42, 1.6), GAP + .50, GAP + 1.12, holder, .028, worn)
@@ -135,12 +143,15 @@ def screw(x, y, z, s=1):
     lathe('ring', [(.215*s, 0), (.215*s, .012), (.205*s, .02), (.170*s, .02), (.165*s, .004)], worn, 48, (x, y, z), (math.pi/2, 0, 0)); lathe('head', [(.155*s, 0), (.155*s, .085*s), (.14*s, .10*s)], bolt, 48, (x, y, z), (math.pi/2, 0, 0)); lathe('hex', [(.078*s, .0), (.078*s, .1012*s)], void, 6, (x, y, z), (math.pi/2, .3 + x, 0))
 for x in (-1.78, -.60, .60, 1.78): screw(x, -1.42, GAP + .82, .92)
 for x in (-1.32, 1.32): screw(x, -1.95, GAP + 2.02, 1.35)
+press = bpy.data.objects.new('press', None); sc.collection.objects.link(press)
+for o in set(bpy.data.objects) - before - {press}: o.parent = press
 for x in (-2.75, 2.75): lathe('column', [(.52, -3), (.52, 9)], column, 128, (x, 2.55, 0))
 
 # ---------- the rollers
 RR, STEP = .335, .72
+ROLLERS = []
 for k in range(-11, 13):                         # each turned its own way, so the wear doesn't line up
-    o = lathe('roller', [(RR - .02, -7), (RR, -6.98), (RR, 6.98), (RR - .02, 7)], roll, 96, (0, k * STEP + .18, -RR)); o.rotation_mode = 'ZYX'; o.rotation_euler = (0, math.pi/2, k * 1.7)
+    o = lathe('roller', [(RR - .02, -7), (RR, -6.98), (RR, 6.98), (RR - .02, 7)], roll, 96, (0, k * STEP + .18, -RR)); o.rotation_mode = 'ZYX'; o.rotation_euler = (0, math.pi/2, k * 1.7); ROLLERS.append(o)
 prism('dark', box(-20, 20, -20, 30), -4, -3.9, void)
 
 # ---------- light: one hard one, and what the hot name gives off
@@ -160,4 +171,4 @@ sc.render.engine = 'CYCLES'; y = sc.cycles; y.samples = SAMPLES; y.use_denoising
 sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 1179, 2556, SCALE; sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
 for flag, b in (('-card', (0, 1, .26, .52)), ('-head', (0, 1, .62, .9))):
     if flag in argv: sc.render.use_border = sc.render.use_crop_to_border = True; sc.render.border_min_x, sc.render.border_max_x, sc.render.border_min_y, sc.render.border_max_y = b
-sc.render.filepath = OUT; t = time.time(); bpy.ops.render.render(write_still=True); print('SECONDS %.1f' % (time.time() - t))
+if '-build' not in argv: sc.render.filepath = OUT; t = time.time(); bpy.ops.render.render(write_still=True); print('SECONDS %.1f' % (time.time() - t))
