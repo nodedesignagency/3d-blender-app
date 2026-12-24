@@ -2,6 +2,7 @@
 <style>
 @font-face{font-family:Geist;font-weight:400;src:url(fonts/Geist-Regular.woff2)}@font-face{font-family:Geist;font-weight:500;src:url(fonts/Geist-Medium.woff2)}
 *{box-sizing:border-box}body{margin:0;width:1380px;height:1000px;background:#d9d9dc;display:flex;align-items:center;justify-content:center;gap:42px;font-family:Geist;-webkit-font-smoothing:antialiased}
+.two body{height:1960px;flex-wrap:wrap;align-content:center;row-gap:52px}
 .w{text-align:center}.n{font:500 17px/22px Geist;color:#333;margin-bottom:16px}
 .p{position:relative;width:393px;height:852px;border-radius:52px;overflow:hidden;color:#fff;text-align:left;box-shadow:0 0 0 8px #111,0 26px 50px #0003}
 .p>*{position:absolute}.p img{inset:0;width:393px;height:852px}.f{left:0;right:0;bottom:0;height:400px}
@@ -10,8 +11,15 @@ h1{left:24px;right:20px;top:622px;margin:0;font:500 36px/40px Geist;letter-spaci
 .g{left:24px;right:24px;top:758px;height:54px;border-radius:27px;display:flex;align-items:center;justify-content:center;font:500 17px/22px Geist;background:#f2f2f4;color:#0b0c10}
 .h{left:127px;width:139px;bottom:8px;height:5px;border-radius:3px;background:currentColor}.l{color:#121214}.l .g{background:#121214;color:#fff}
 </style><script>
-const A=[['crush','1. The crusher','Forgot it? Crush it.','Finds the subscriptions you don\'t use and turns them back into money.','linear-gradient(#04061000,#040610c0 45%,#040610)',''],
-['sugar','2. What\'s in it','One can. Ten cubes.','Scan your food and see how much sugar is really inside.','none','l'],
-['scam','3. The gate','Scams stop here.','Every message goes through the gate. The bad ones never reach you.','linear-gradient(#02040a00,#02040ac0 45%,#02040a)','']];
-document.write(A.map(a=>`<div class=w><div class=n>${a[1]}</div><div class="p ${a[5]}"><img src="art/${a[0]}.png"><div class=f style="background:${a[4]}"></div><div class=t>9:41</div><div class=i></div><h1>${a[2]}</h1><div class=b>${a[3]}</div><div class=g>Get started</div><div class=h></div></div></div>`).join(''))
+const ONE=[['crush','1. The crusher (money)','Forgot it? Crush it.','Finds the subscriptions you don\'t use and turns them back into money.','#040610',''],
+['sugar','2. What\'s in it (food scanner)','One can. Ten cubes.','Scan your food and see how much sugar is really inside.','','l'],
+['scam','3. The gate (scam blocker)','Scams stop here.','Every message goes through the gate. The bad ones never reach you.','#02040a','']];
+const TWO=[['freeze','4. The freezer (screen time)','Freeze your phone.','Pick your focus hours. It thaws when you\'re done.','#010a12',''],
+['steps','5. The boulder (AI planner)','Big job. Small steps.','Drop in the thing you keep putting off. Get back the first step.','','l'],
+['talk','6. Talk (AI notes)','Talk in. Notes out.','Say it however it comes. Read it back tidy.','#07020f',''],
+['hello','7. Hello (translator)','Say hello. Say hola.','Speak normally and it comes out in their language.','','l'],
+['sheep','8. The sheep (sleep)','We\'ll count them.','Lie down, press start and let the sheep go by.','#02030d',''],
+['dinner','9. The fridge (cooking)','Dinner\'s in there.','Show it what\'s in your fridge and it finds the recipe.','','l']];
+const A=location.search=='?2'?TWO:ONE; if(A==TWO)document.documentElement.className='two';
+document.write(A.map(a=>`<div class=w><div class=n>${a[1]}</div><div class="p ${a[5]}"><img src="art/${a[0]}.png"><div class=f style="background:${a[4]?`linear-gradient(${a[4]}00,${a[4]}c0 45%,${a[4]})`:'none'}"></div><div class=t>9:41</div><div class=i></div><h1>${a[2]}</h1><div class=b>${a[3]}</div><div class=g>Get started</div><div class=h></div></div></div>`).join(''))
 </script>

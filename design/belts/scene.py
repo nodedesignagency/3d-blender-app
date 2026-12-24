@@ -1,4 +1,5 @@
-"""Rough sketches of three belt ideas.  python scene.py crush|sugar|scam out.png [scale%] [samples]
+"""Rough sketches of three belt ideas.  python scene.py <idea> out.png [scale%] [samples]
+Ideas: crush sugar scam freeze steps talk hello sheep dinner
 X is right, -Y towards the camera, Z up. The top of the rollers is z = 0."""
 import bpy, bmesh, math, os, random, sys, time
 from mathutils import Matrix, Vector
@@ -174,7 +175,139 @@ def scam():
     area((4.5, -5, 4.5), (0, -1.5, .5), 2, 4, 420, (.95, .95, 1)); area((-5, -3, 2.5), (0, -1, .5), 1, 4, 200, (1, .15, .10)); area((-4, 5, 5), (0, 2, .5), 3, 3, 500, (.2, .4, 1)); area((0, 8, 2), (0, 13, 3), 5, 4, 420, (.05, .18, 1))
     camera((-.05, -.6, -.35), 27, 5.0, yaw=30)
 
-r = {'crush': crush, 'sugar': sugar, 'scam': scam}[IDEA]()
+# ---------- the second round
+def tunnel(shell, light, loc, W=2.35, H=2.4, D=1.25, mw=1.75, mh=1.62, text=None, drop=.42, power=9, r=.42):
+    """A machine standing over the belt, its mouth towards you."""
+    body = prism('machine', outline(W, H, r, 16), D, shell, .07, 6); f = -H/2+drop+mh-.45
+    arch = [(-mw/2, -H/2-.2), (mw/2, -H/2-.2)] + [(mw/2-.45+.45*math.cos(math.radians(t)), f+.45*math.sin(math.radians(t))) for t in range(0, 91, 6)] + [(-mw/2+.45+.45*math.cos(math.radians(t)), f+.45*math.sin(math.radians(t))) for t in range(90, 181, 6)]
+    cut = prism('mouth', arch, 3, mat('inside', (.03, .03, .035), .5), 0); cut.location.z = -1; cut.hide_render = True
+    b = body.modifiers.new('mouth', 'BOOLEAN'); b.object = cut; b.solver = 'EXACT'; b.material_mode = 'TRANSFER'
+    cu = bpy.data.curves.new('rim', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = .028; q = cu.splines.new('POLY'); pts = arch[1:] + [arch[0]]; q.points.add(len(pts)-1)
+    for v, (x, y) in zip(q.points, pts): v.co = (x, max(y, -H/2+drop), D+.01, 1)
+    rim = bpy.data.objects.new('rim', cu); sc.collection.objects.link(rim); cu.materials.append(mat('rim', (0, 0, 0), .5, 0, light, power)); k = [body, cut, rim]
+    if text:
+        sy = H/2-(H-drop-mh)/2; screen = prism('screen', outline(.30+.13*len(text), .27, .10), .02, mat('glass', (.01, .01, .012), .08), .008); screen.location = (0, sy, D)
+        n = words(text, .19, mat('digits', (0, 0, 0), .5, 0, light, 6), .002, 'SemiBold'); n.location = (0, sy-.005, D+.024); k += [screen, n]
+    return group(k, (loc[0], loc[1]+D/2, H/2-drop), UP)
+def ball(name, r, m, loc=(0, 0, 0), sub=4, scale=(1, 1, 1), shape=None):
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=r)
+    if shape:
+        for v in bm.verts: v.co = shape(v.co)
+    o = done(bm, name, m); o.location = loc; o.scale = scale; return o
+def lights(key=(1, .95, .9), k=420, side=(.3, .5, 1), sp=300, back=(.3, .5, 1), bp=500, wall=None, wp=600):
+    area((4.5, -5, 4.5), (0, -1, .5), 2, 4, k, key); area((-5, -3, 2.5), (0, -1, .5), 1, 4, sp, side); area((-3, 5, 5), (0, 2, .5), 3, 3, bp, back)
+    if wall: area((0, 8, 2), (0, 13, 3), 5, 4, wp, wall)
+
+def freeze():
+    """Phones ride in and come out in blocks of ice."""
+    straight_belt(-9, 14, 1.75, steel, dark, mat('glow', (0, 0, 0), .5, 0, (.05, .55, 1), 3)); body = mat('phone', (.10, .10, .115), .25, 1); face = mat('screen', (.01, .012, .02), .1, 0, (.10, .16, .45), .6)
+    apps = [mat('app', c, .4, 0, c, 1.3) for c in ((1, .04, .10), (1, .45, .02), (.05, .75, .15), (.05, .30, 1), (.75, .06, .85), (.9, .9, .95))]
+    def phone(z=.02):
+        k = [prism('phone', outline(.78, 1.52, .15), .10, body, .025), prism('face', outline(.71, 1.45, .12), .012, face, 0)]; k[1].location.z = .10
+        for i in range(4):
+            for j in range(5): a = prism('app', outline(.125, .125, .035, 3), .008, random.choice(apps), 0); a.location = (-.252+i*.168, .50-j*.19, .113); k.append(a)
+        return group(k, (0, .05, .76+z), UP)
+    ice = mat('ice', (.86, .95, 1), .05); i_ = ice.node_tree.nodes['Principled BSDF'].inputs; i_['Transmission Weight'].default_value = 1; i_['IOR'].default_value = 1.24; nt = ice.node_tree; N = nt.nodes.new
+    nz, bp, lp, tr, mx = N('ShaderNodeTexNoise'), N('ShaderNodeBump'), N('ShaderNodeLightPath'), N('ShaderNodeBsdfTransparent'), N('ShaderNodeMixShader'); nz.inputs['Scale'].default_value = 3.2; nz.inputs['Detail'].default_value = 3; bp.inputs['Strength'].default_value = .35; bp.inputs['Distance'].default_value = .05
+    nt.links.new(nz.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], nt.nodes['Principled BSDF'].inputs['Normal']); out = nt.nodes['Material Output']
+    nt.links.new(lp.outputs['Is Shadow Ray'], mx.inputs[0]); nt.links.new(nt.nodes['Principled BSDF'].outputs[0], mx.inputs[1]); nt.links.new(tr.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs['Surface'])
+    for y, a in ((-1.35, .10), (-3.55, -.08)): b = prism('ice', outline(1.18, .72, .09, 6), 1.86, ice, .06, 4); group([b, phone(.15)], (0, y, .01), (0, 0, a))
+    for y in (2.6, 4.2, 5.8): group([phone()], (0, y, .01), (0, 0, random.uniform(-.1, .1)))
+    tunnel(mat('shell', (.66, .74, .80), .26, .9), (.10, .65, 1), (0, .35), H=2.95, mh=2.1, text='-18°'); room(-1.4, mat('floor', (.006, .028, .06), .4)); world((.006, .02, .04))
+    lights((.92, .97, 1), 480, (.25, .75, 1), 300, (.35, .8, 1), 700, (.02, .35, .75), 700); camera((-.22, -.1, -.50), 25, 5.5, yaw=-31); return 'AgX - Medium High Contrast', .35
+
+def steps():
+    """A boulder goes in, small numbered blocks come out."""
+    yellow = mat('yellow', (1, .47, .01), .34, 0, coat=.6); straight_belt(-9, 14, 1.75, steel, dark); from mathutils import noise
+    stone = mat('stone', (.20, .19, .185), .85)
+    def rock(y, r, seed):
+        rnd = random.Random(seed); cuts = [(Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, 1))).normalized(), rnd.uniform(.70, .90)*r) for _ in range(22)]
+        def shape(p):
+            for n, d in cuts:
+                e = p.dot(n)-d
+                if e > 0: p = p-n*e
+            return p + p.normalized()*.035*(noise.noise(p*4)+.5*noise.noise(p*11))
+        ball('rock', r, stone, (0, y, r*.78), 6, (1, 1, .95), shape)
+    rock(2.75, 1.06, 3); rock(5.3, 1.0, 8)
+    ink = mat('ink', (.02, .02, .02), .5)
+    for i, y in enumerate((-.75, -1.7, -2.65, -3.6)):
+        c = prism('step', outline(.58, .58, .10, 6), .58, white if i else yellow, .05, 5); n = words(str(4-i), .40, ink, .004); n.rotation_euler = UP; n.location = (0, -.293, .28); n2 = words(str(4-i), .40, ink, .004); n2.location.z = .583; group([c, n, n2], (0, y, .01), (0, 0, random.uniform(-.12, .12)))
+    tunnel(yellow, (1, .9, .7), (0, .25), W=2.5, H=2.15, D=1.2, mw=1.75, mh=1.30, power=5); room(-1.4, mat('studio', (.86, .84, .80), .6)); world((.32, .31, .29))
+    area((5, -5, 7), (0, 0, 0), 2.2, 2.2, 900, (1, .97, .92)); area((-5, -3, 5), (0, 0, 0), 3, 3, 170); area((0, 6, 6), (0, 0, 0), 5, 2, 260); camera((.42, .25, -.55), 30, 5.5, yaw=37); return 'Standard', -.3
+
+def talk():
+    """Your voice rides in as a sound wave and comes out as written notes."""
+    straight_belt(-9, 14, 1.75, dark, steel, mat('glow', (0, 0, 0), .5, 0, (.45, .08, 1), 4)); y = 1.75; i = 0
+    while y < 8:
+        h = .22 + 1.25*abs(math.sin(i*.55)*math.sin(i*.21+.6)) + .18*abs(math.sin(i*1.7)); t = min(1, max(0, (y-1.7)/4)); c = (1-.35*t, .10+.05*t, .32+.65*t)
+        k = 7; r = .095; b = lathe('bar', [(r*math.sin(math.pi/2*q/k)+.001, r-r*math.cos(math.pi/2*q/k)) for q in range(k+1)] + [(r*math.cos(math.pi/2*q/k)+.001, h+r*math.sin(math.pi/2*q/k)) for q in range(k+1)], mat('bar', c, .3, 0, c, .7, coat=.5), 32, at=(0, y, .02)); b.modifiers.clear(); y += .27; i += 1
+    ink = mat('line', (.55, .55, .62), .6); tick = mat('tick', (.42, .06, .95), .4)
+    for q, yy in enumerate((-.95, -2.35, -3.75)):
+        k = [prism('note', outline(1.42, 1.5, .16), .09, mat('paper', (.92, .92, .95), .5), .03)]
+        for j, w in enumerate(((.78, .60, .70), (.62, .80, .5), (.8, .7, .6))[q]):
+            l = prism('line', outline(w, .085, .042, 5), .012, ink, 0); l.location = (-.22+w/2, .08-j*.27, .088); b = prism('box', outline(.15, .15, .045, 5), .02, tick, 0); b.location = (-.44, .08-j*.27, .088); k += [l, b]
+        l = prism('title', outline(.72, .13, .06, 5), .012, mat('head', (.05, .05, .08), .5), 0); l.location = (-.16, .46, .088); k.append(l); group([group(k, (0, .05, .76), UP)], (0, yy, .01), (0, 0, random.uniform(-.07, .07)))
+    tunnel(dark, (.75, .12, 1), (0, .25), H=2.75, D=.75, mh=1.9, mw=1.72); room(-1.4, mat('floor', (.020, .008, .05), .4)); world((.012, .004, .03))
+    lights((1, .93, .95), 430, (1, .15, .5), 280, (.6, .3, 1), 550, (.30, .05, 1), 700); camera((-.50, .35, -.55), 28, 5.8, yaw=-38)
+
+def hello():
+    """A word goes in in one language and comes out in others."""
+    straight_belt(-9, 14, 2.2, steel, mat('green rail', (.01, .30, .13), .35, 0, coat=.6))
+    def word(t, y, color, size=.86):
+        w = words(t, size, mat('letters', color, .3, 0, coat=.8), .13); w.data.bevel_depth = .018; w.data.bevel_resolution = 3; w.rotation_euler = UP; w.data.align_y = 'BOTTOM_BASELINE'; w.location = (0, y, .03)
+    for y in (2.3, 3.6, 4.9, 6.2): word('Hello', y, (.012, .03, .02), .92)
+    word('Hola', -.70, (1, .20, .02), 1.0); word('Ciao', -1.95, (1, .62, .02), 1.0); word('Salut', -3.2, (.95, .05, .25), .92)
+    tunnel(mat('shell', (.02, .42, .19), .32, 0, coat=.6), (.85, 1, .75), (0, .3), W=2.95, H=2.35, mw=2.3, mh=1.45, power=5); room(-1.4, mat('studio', (.70, .84, .70), .6)); world((.26, .32, .27))
+    area((5, -5, 7), (0, 0, 0), 2.2, 2.2, 850, (1, .97, .9)); area((-5, -3, 5), (0, 0, 0), 3, 3, 170); area((0, 6, 6), (0, 0, 0), 5, 2, 260); camera((-.40, .2, -.55), 32, 6.0, yaw=-33); return 'Standard', -.3
+
+def sheep():
+    """Sheep ride in wide awake and come out asleep."""
+    C, RM = (2.15, .25), 3.0; ring_belt(C, RM, 1.45, dark, steel, dark, mat('glow', (0, 0, 0), .5, 0, (.14, .25, 1), 2.5), .46); wool = mat('wool', (.88, .87, .90), .95, 0, sss=.2); skin = mat('skin', (.035, .03, .045), .5)
+    def on(deg, z=0): a = math.radians(deg); return (C[0]+RM*math.cos(a), C[1]+RM*math.sin(a), z)
+    def one(deg, asleep):
+        k = []; z0 = .30 if asleep else .62; rnd = random.Random(int(deg))
+        for i in range(46):
+            g = math.pi*(1+5**.5)*i; c = 1-2*(i+.5)/46; q = math.sqrt(1-c*c); k.append(ball('curl', rnd.uniform(.115, .15), wool, (.33*q*math.cos(g), .40*q*math.sin(g), z0+.25*c), 2))
+        k.append(ball('mid', .33, wool, (0, 0, z0), 3)); hz = z0+(-.02 if asleep else .16); k.append(ball('head', .19, skin, (0, -.50, hz), 3, (.88, 1, 1.15))); k.append(ball('tuft', .14, wool, (0, -.45, hz+.19), 2, (1.2, 1, .8)))
+        for s in (-1, 1):
+            e = ball('ear', .085, skin, (s*.22, -.44, hz+.07), 2, (1.35, .6, .6)); e.rotation_euler.y = s*.4; k.append(e)
+            if asleep:
+                cu = bpy.data.curves.new('lid', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = .011; q = cu.splines.new('POLY'); q.points.add(8)
+                for n, v in enumerate(q.points): t = math.pi*n/8; v.co = (s*.075+.045*math.cos(t), -.685+.02*abs(math.cos(t)), hz+.045-.032*math.sin(t), 1)
+                o = bpy.data.objects.new('lid', cu); sc.collection.objects.link(o); cu.materials.append(white); k.append(o)
+            else: k += [ball('eye', .052, white, (s*.075, -.655, hz+.06), 2), ball('pupil', .026, skin, (s*.075, -.70, hz+.06), 2)]
+            if not asleep:
+                for t in (-.2, .2): k.append(lathe('leg', [(.05, 0), (.05, .42)], skin, 20, at=(s*.17, t, 0)))
+        group(k, on(deg, .01), (0, 0, math.radians(-14 + (deg-210)*.12) if asleep else math.radians(12)))
+    for d in (130, 108, 86, 64): one(d, False)
+    for d in (210, 234, 258, 282): one(d, True)
+    x, y_, _ = on(180); tunnel(mat('shell', (.16, .18, .30), .3, .8), (.55, .65, 1), (x, y_-.1), H=2.5, mh=1.55, mw=1.5, text='248', power=6); moon = mat('moon', (1, .93, .78), .8, 0, (1, .86, .60), 1.6); ball('moon', .62, moon, (1.05, 6.2, 2.75), 5)
+    room(-1.25, mat('floor', (.010, .014, .05), .45)); world((.008, .012, .035)); lights((.80, .86, 1), 520, (.35, .45, 1), 260, (.5, .6, 1), 600, (.07, .11, .6), 500); camera((.12, 0, -.7), 31, 4.9)
+
+def dinner():
+    """What's in the fridge goes in, a burger comes out."""
+    C, RM = (2.15, .25), 3.0; cream = mat('cream', (.86, .78, .62), .34, 0, coat=.6); ring_belt(C, RM, 1.45, mat('roller', (.62, .63, .65), .28, 1), mat('teal', (.01, .22, .20), .3, 0, coat=.7), cream, None, .50)
+    def on(deg, z=0): a = math.radians(deg); return (C[0]+RM*math.cos(a), C[1]+RM*math.sin(a), z)
+    red, leaf, cheese = mat('tomato', (.75, .02, .01), .22, 0, coat=.8), mat('leaf', (.10, .38, .02), .5), mat('cheese', (1, .50, .02), .4, 0, sss=.2); bun, meat, seed = mat('bun', (.62, .26, .06), .42, 0, coat=.3), mat('meat', (.10, .035, .015), .7), mat('seed', (.95, .85, .62), .5); from mathutils import noise
+    def tomato(d): t = ball('tomato', .40, red, (0, 0, .33), 5, (1, 1, .84)); s = [prism('stalk', [(0, -.04), (.24, 0), (0, .04)], .02, leaf, 0) for _ in range(5)]; [setattr(q, 'location', (0, 0, .655)) or setattr(q, 'rotation_euler', (0, .25, i*1.257)) for i, q in enumerate(s)]; group([t]+s, on(d))
+    def wedge(d): group([prism('cheese', [(-.42, -.30), (.46, 0), (-.42, .34)], .46, cheese, .03)], on(d, .01), (0, 0, -.6))
+    def lettuce(d): group([ball('lettuce', .42, leaf, (0, 0, .40), 5, (1, 1, .95), lambda p: p*(1+.10*noise.noise(p*7)+.07*noise.noise(p*17)))], on(d))
+    wedge(130); tomato(108); lettuce(86); wedge(64)
+    def dome(r, h, z, n=10): return [(r*math.cos(math.pi/2*i/n)+.001, z+h*math.sin(math.pi/2*i/n)) for i in range(n+1)]
+    def burger(d):
+        k = [lathe('bun', [(.36, .0), (.45, .04), (.47, .12), (.45, .17)], bun), lathe('patty', [(.46, .20), (.50, .24), (.50, .33), (.46, .37)], meat), lathe('tomato', [(.42, .40), (.44, .42), (.42, .46)], red), lathe('top', [(.40, .49), (.48, .52)] + dome(.49, .36, .56), bun)]
+        c = prism('cheese', outline(.86, .86, .05, 4), .03, cheese, .01); c.location.z = .372; c.rotation_euler.z = .6; k.append(c); bm = bmesh.new(); rows = [[bm.verts.new(((r+.035*math.sin(14*t)*(j > 0))*math.cos(t), (r+.035*math.sin(14*t)*(j > 0))*math.sin(t), .475+.035*math.sin(9*t)*(j > 0))) for t in [2*math.pi*i/120 for i in range(120)]] for j, r in enumerate((.05, .40, .55))]
+        for a, b in zip(rows, rows[1:]):
+            for i in range(120): bm.faces.new((a[i], a[(i+1) % 120], b[(i+1) % 120], b[i]))
+        k.append(done(bm, 'leaf', leaf))
+        for i in range(34): a = 2.4*i; t = .25+.95*math.sqrt(i/34); e = ball('seed', .026, seed, (.49*math.sin(t)*math.cos(a)*1.0, .49*math.sin(t)*math.sin(a), .56+.36*math.cos(t)), 1, (1, 1.5, .6)); k.append(e)
+        group(k, on(d, .01), (0, 0, random.uniform(0, 6)))
+    for d in (208, 232, 256, 280): burger(d)
+    x, y_, _ = on(180); tunnel(cream, (1, .35, .06), (x, y_-.1), H=2.35, mh=1.36, mw=1.45, text='12 min')
+    for d in (160, 215, 262): q = on(d); lathe('leg', [(.07, -1.25), (.07, -.4)], cream, at=(q[0], q[1], 0)); lathe('pad', [(.17, -1.25), (.17, -1.2)], dark, at=(q[0], q[1], 0))
+    room(-1.25, mat('studio', (.93, .62, .42), .6)); world((.34, .27, .22)); area((-5, -5, 7), (0, 0, 0), 2.2, 2.2, 760, (1, .95, .88)); area((5, -3, 5), (0, 0, 0), 3, 3, 170); area((0, 6, 6), (0, 0, 0), 5, 2, 240); camera((.12, 0, -.75), 31, 4.9); return 'Standard', -.25
+
+r = globals()[IDEA]()
 if r: look, exposure = r
 sc.render.engine = 'CYCLES'; y = sc.cycles; y.samples = SAMPLES; y.use_denoising = True; y.use_adaptive_sampling = True; y.adaptive_threshold = .02; y.max_bounces = 6; y.sample_clamp_indirect = 6; y.caustics_reflective = y.caustics_refractive = False
 sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 1179, 2556, SCALE
