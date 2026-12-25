@@ -113,23 +113,24 @@ struct WelcomeView: View {
 
     private var waysIn: some View {
         VStack(spacing: 0) {
-            Text("Now press yours.")
+            Text("Put your name on it.")
                 .font(.custom(Typeface.medium, size: 36, relativeTo: .largeTitle))
                 .kerning(-1.6)
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
                 .sharpens(when: model.hasArrived)
-            Text("This one belongs to Milo.")
+            Text("We’ll press it into steel and post it to you.")
                 .font(.custom(Typeface.regular, size: 16, relativeTo: .body))
                 .foregroundStyle(.white.opacity(0.66))
+                .multilineTextAlignment(.center)
                 .padding(.top, 6)
                 .padding(.bottom, 26)
                 .sharpens(when: model.hasArrived, after: 0.06)
             Button {
                 model.restart()
             } label: {
-                Text("Make my card")
+                Text("Get my card")
                     .font(.custom(Typeface.medium, size: 17, relativeTo: .headline))
                     .kerning(-0.25)
                     .foregroundStyle(.white)
@@ -142,7 +143,7 @@ struct WelcomeView: View {
             Button {
                 model.restart()
             } label: {
-                Text("I already have one")
+                Text("Log in")
                     .font(.custom(Typeface.medium, size: 16, relativeTo: .subheadline))
                     .kerning(-0.2)
                     .foregroundStyle(.white.opacity(0.75))

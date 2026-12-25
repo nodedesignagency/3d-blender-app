@@ -6,7 +6,7 @@ Billet: a welcome screen for an invented card app, in SwiftUI (iPhone, iOS 17+, 
 2. **Hold.** Anywhere will do. The press comes down under your finger, touches the card after a second, and squeezes; the groove heats up all the way round. A tap isn't enough: let go early and it backs off, from wherever it had got to.
 3. **It bites** when the ring closes, with a thud in the hand, and the button says LET GO. Hold on and the heat swells round the card.
 4. **Let go** and it lifts off a name, still hot. The name cools while the rollers bring the card towards you, each one a tick in the hand, and the camera climbs over it.
-5. **Now press yours.** A band of light crosses the steel as the words arrive.
+5. **Put your name on it.** A band of light crosses the steel as the words arrive.
 
 This is only the welcome screen, so both buttons at the end go back to the start: a recording can loop. The name is part of the film, so it's always Milo.
 
