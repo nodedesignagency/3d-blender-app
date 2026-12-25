@@ -107,7 +107,7 @@ def heatmap(M):
 HEAT = []
 def heat_of(M): v = M.n('ShaderNodeValue'); v.outputs[0].default_value = 1; HEAT.append(v); return v.outputs[0]
 # in the letters: brightest in the middle of a stroke, patchy, cooling from the edges in
-hot = Mat('hot', (.42, .42, .44), .33, 1).worn((4, 150, 4), .10, .10, .0016); _, nr, _ = heatmap(hot); hh = heat_of(hot); level = hot.math('MULTIPLY', hot.math('MULTIPLY', hot.math('POWER', nr, 1.5), hot.noise((9, 9, 9), 7, .68, (.66, 1.10), (.32, .62))), hh)
+hot = Mat('hot', (.42, .42, .44), .27, 1).worn((4, 150, 4), .07, .09, .0014); _, nr, _ = heatmap(hot); hh = heat_of(hot); level = hot.math('MULTIPLY', hot.math('MULTIPLY', hot.math('POWER', nr, 1.5), hot.noise((9, 9, 9), 7, .68, (.66, 1.10), (.32, .62))), hh)
 tint = hot.n('ShaderNodeValToRGB'); hot.link(hot.math('ADD', nr, hot.noise((3, 3, 3), 4, .6, (-.16, .16), (.3, .7))), tint.inputs[0]); te = tint.color_ramp.elements       # the colours steel keeps once it has cooled
 te[0].position = .40; te[0].color = (.30, .215, .12, 1); te[1].position = .84; te[1].color = (.30, .305, .32, 1)
 for p, c in ((.52, (.215, .155, .145, 1)), (.62, (.17, .165, .205, 1)), (.72, (.20, .225, .27, 1))): q = te.new(p); q.color = c
@@ -157,7 +157,7 @@ prism('dark', box(-20, 20, -20, 30), -4, -3.9, void)
 # ---------- light: one hard one, and what the hot name gives off
 def area(loc, aim, sx, sy, power, color):
     l = bpy.data.lights.new('l', 'AREA'); l.shape = 'RECTANGLE'; l.size = sx; l.size_y = sy; l.energy = power; l.color = color; o = bpy.data.objects.new('l', l); o.location = loc; o.rotation_euler = (Vector(aim) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); o.visible_camera = False; sc.collection.objects.link(o); return o
-area((7.0, -7.5, 7.5), (0, -1.2, 2.2), .8, .8, 3600, (.80, .89, 1))
+key = area((7.0, -7.5, 7.5), (0, -1.2, 2.2), .8, .8, 3600, (.80, .89, 1))
 area((0, 9.5, 6.4), (0, 0, 0), 7, .5, 160, (.62, .78, 1))                       # a thin strip behind, only to be mirrored in the black card
 w_ = bpy.data.worlds.new('w'); sc.world = w_; w_.use_nodes = True; w_.node_tree.nodes['Background'].inputs[0].default_value = (.0025, .003, .004, 1)
 
