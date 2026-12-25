@@ -72,4 +72,15 @@ for (part, end) in [(Part.idle, 1.0), (.hold, Beat.full), (.stamp, Beat.stampEnd
     let strip = reel.pictures(of: part), last = reel.blend(part, at: end), past = reel.blend(part, at: 99), before = reel.blend(part, at: -1)
     check((last.share < 0.001 ? last.from : last.to) == strip.upperBound - 1 && past.to == strip.upperBound - 1 && before.from == strip.lowerBound, "\(part.rawValue): \(strip.count) pictures, ending on time")
 }
+// Play it through and make sure every picture was asked for before it was due.
+press.restart()
+var had: Set<Int> = [], late = 0
+func watch(_ press: Press) {
+    let shot = press.shot, blend = reel.blend(shot.part, at: shot.moment), light = reel.blend(.idle, at: shot.light)
+    if !had.isEmpty { late += [blend.from, blend.to].filter { !had.contains($0) }.count }
+    had = Set(reel.needed(around: blend, in: shot.part, light: light))
+}
+play(&press, for: 3, watch); press.hold(); play(&press, for: 1, watch); press.letGo(); play(&press, for: 0.6, watch); press.hold()
+play(&press, for: 3, watch); press.letGo(); play(&press, for: 7, watch)
+check(press.stage == .done && late == 0, "every picture is asked for before it's shown")
 check(Reel(Data("REE2".utf8)) == nil && Reel(Data(count: 64)) == nil, "a broken file is refused")

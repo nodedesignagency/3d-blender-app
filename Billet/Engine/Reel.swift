@@ -77,4 +77,24 @@ struct Reel {
         guard let strip = strips[part] else { return 0..<0 }
         return strip.first..<(strip.first + strip.moments.count)
     }
+
+    /// What to have unpacked, most urgent first: what's on screen, what's either side of it, and
+    /// how the next part begins.
+    func needed(around blend: Blend, in part: Part, light: Blend) -> [Int] {
+        let strip = pictures(of: part)
+        var list = [blend.from, blend.to]
+        for step in 1...9 { list.append(blend.to + step) }
+        for step in 1...4 { list.append(blend.from - step) }
+        list = list.filter { strip.contains($0) }
+        if part == .hold, blend.from - strip.lowerBound < 3 {
+            let idle = pictures(of: .idle)
+            list += [light.from, light.to, light.to + 1].filter { idle.contains($0) }
+        }
+        if part == .hold, strip.upperBound - blend.to < 20 { list += Array(pictures(of: .stamp).prefix(6)) }
+        if part == .stamp || part == .glow {
+            list += Array(pictures(of: .glow))
+            list += Array(pictures(of: .open).prefix(6))
+        }
+        return list
+    }
 }

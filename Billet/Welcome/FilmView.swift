@@ -96,7 +96,7 @@ final class FilmView: UIView {
         let main = pictures.reel.blend(shot.part, at: shot.moment)
         if shot.lightShare > 0 { lightMoment = shot.light }
         let sheen = pictures.reel.blend(.idle, at: lightMoment)
-        pictures.prepare(needed(around: main, in: shot.part, light: sheen))
+        pictures.prepare(pictures.reel.needed(around: main, in: shot.part, light: sheen))
 
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -106,25 +106,6 @@ final class FilmView: UIView {
         if isLit { light.show(sheen, from: pictures, waiting: false) }
         light.layer.opacity = isLit && light.isReady ? Float(lightShare) : 0
         CATransaction.commit()
-    }
-
-    /// What's on screen, what's either side of it, and how the next part begins.
-    private func needed(around blend: Reel.Blend, in part: Part, light: Reel.Blend) -> [Int] {
-        guard let reel = pictures?.reel else { return [] }
-        let strip = reel.pictures(of: part)
-        var list = [blend.from, blend.to]
-        list += (1...9).map { blend.to + $0 }.filter(strip.contains)
-        list += (1...4).map { blend.from - $0 }.filter(strip.contains)
-        switch part {
-        case .hold where blend.from - strip.lowerBound < 3:
-            list += [light.from, light.to, light.to + 1].filter(reel.pictures(of: .idle).contains)
-        case .hold where strip.upperBound - blend.to < 20:
-            list += reel.pictures(of: .stamp).prefix(6)
-        case .stamp, .glow:
-            list += Array(reel.pictures(of: .glow)) + reel.pictures(of: .open).prefix(6)
-        default: break
-        }
-        return list
     }
 
     /// One picture, and the next one fading in over it.
