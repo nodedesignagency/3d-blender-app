@@ -1,6 +1,6 @@
 # 3d-blender-app: working notes
 
-A social-media piece to win clients: one SwiftUI welcome screen with a 3D animation made in Blender. How it looks and moves is the point. There is no app code yet.
+A social-media piece to win clients: one SwiftUI welcome screen with a 3D animation made in Blender. How it looks and moves is the point. The app is `Billet/`: read README.md first.
 
 - **What the user likes:** dark machined metal, long-lens product render, blue, red and gold light, engraved pieces, a hot glowing seam.
 - **Not a copy of their references** (24 Dec). `design/still-01/scene.py` is a press over a printed belt that cuts pay into three pieces. The user turned it down as too close to the reference. Keep its metal, light and engraving; not that frame, printed belt, big letters or camera angle again.
@@ -13,6 +13,11 @@ A social-media piece to win clients: one SwiftUI welcome screen with a 3D animat
 - `design/still-03/still.png` is the first picture of it. They answered it with "Make it move". `python design/still-03/scene.py out.png 34 24` previews it in about 12 seconds; `-name ANA` stamps another name, `-card` and `-head` render close-ups. For the full size: `python design/still-03/scene.py design/still-03/art/press.png 100 90`, then `node design/still-03/shot.js`.
 - **It moves:** `previews/card-press-rough.mp4` (7 seconds, small and a bit grainy, no sound), waiting for the user's word on the timing. `python design/still-03/move.py <folder> 34 12` renders the frames (about 5 seconds each; it picks up where it stopped), then `node design/still-03/film.js <folder> <out.mp4> 30` adds the words and the finger. `-at 1.2,3.5` draws single moments. Holding brings the press down, letting go lifts it, and the camera follows the card: the card never floats.
 - **Checked against Emil's rules:** the press reacts in the first frame of the touch, then falls faster and faster; the lift starts slowly; the camera eases in and out.
+- **It's a welcome screen now** ("make it like welcome screen animation like proper ui", 25 Dec), built the way the user's own apps are: a big short headline at the lower left with one line under it (Geist Medium 38, lines closed up to -7), one full-width pill, 58 tall, at the foot that never moves while its words change, a hold button that turns orange and says "Keep holding", and words that sharpen out of a blur. Look at their earlier apps before designing anything.
+- **The finger runs the film.** Holding plays it, letting go early plays it backwards, holding on makes the heat swell, letting go opens it. Never a video that just plays.
+- `Beat` in `Billet/Engine/PressRun.swift` and the times at the top of `design/still-03/move.py` are the same moments: change both.
+- After new frames: `python tools/reel/reel.py <folder>`, then `tools/check/run.sh`. Pushing builds the app on GitHub's Mac (free, the repository is public) and keeps screenshots and a recording as the `shots` artifact: look at them before giving the user the pull command.
+- End every reply that changes the app with the command that pulls and runs it.
 - What makes it look real: one hard light from the right, tool marks that run one way, oil smears in the roughness, bright steel where the black coat has cracked off the stamp, and heat that fades towards the edge of each letter. Two colours only, cold steel and hot orange. Keep the heat's glint on the press faint: an even orange line looks like an LED strip.
 - Still to work out: stamping any name live in the app. The render only has the name typed into the scene.
 - Ideas are discussed first, with rough sketches, then one good picture, then the build. Simple English, short.
