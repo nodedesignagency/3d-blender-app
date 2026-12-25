@@ -21,6 +21,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E 'error:|warning: .*Billet/|BUILD' || true
           grep -q 'BUILD SUCCEEDED' build.log
       - name: Play it in the simulator
+        timeout-minutes: 12
         run: |
           ID=$(xcrun simctl list devices available | grep -E '^ +iPhone 1[67] Pro \(' | grep -oE '[0-9A-F-]{36}' | tail -1)
           xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b
@@ -31,9 +32,18 @@ jobs:
             SIMCTL_CHILD_BILLET_OPEN=$moment xcrun simctl launch --terminate-running-process "$ID" com.nodedesign.billet
             sleep 1.6; xcrun simctl io "$ID" screenshot "shots/$moment.png"
           done
-          xcrun simctl io "$ID" recordVideo --codec h264 --force shots/demo.mp4 & REC=$!
-          sleep 2; SIMCTL_CHILD_BILLET_DEMO=1 xcrun simctl launch --terminate-running-process "$ID" com.nodedesign.billet
-          sleep 13; kill -INT $REC; wait $REC || true
+          # Started from Python: a program the shell puts in the background ignores the signal that ends a recording.
+          ID="$ID" python3 - <<'PY'
+          import os, signal, subprocess, time
+          sim = os.environ["ID"]
+          film = subprocess.Popen(["xcrun", "simctl", "io", sim, "recordVideo", "--codec", "h264", "--force", "shots/demo.mp4"])
+          time.sleep(3)
+          subprocess.run(["xcrun", "simctl", "launch", "--terminate-running-process", sim, "com.nodedesign.billet"], env=os.environ | {"SIMCTL_CHILD_BILLET_DEMO": "1"}, check=True)
+          time.sleep(13)
+          film.send_signal(signal.SIGINT)
+          try: film.wait(40)
+          except subprocess.TimeoutExpired: film.kill()
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
