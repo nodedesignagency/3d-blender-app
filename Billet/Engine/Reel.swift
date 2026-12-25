@@ -1,35 +1,80 @@
 import Foundation
 
-/// The film as one file: every picture on its own, so any of them can be shown at once, in
-/// either direction. `tools/reel/reel.py` packs it: "REEL", pictures a second, how many, where
-/// each one starts and where the last one ends (all little-endian 32-bit), then the pictures.
+/// The film as one file. Every picture is on its own, with its moment, so any of them can be
+/// shown at once and in either direction; between two moments, the two pictures are blended.
+///
+/// `tools/reel/reel.py` packs it: "REE2", how many parts, then for each part its name (eight
+/// bytes), how many pictures, and for each picture its moment (a 32-bit float), where it starts
+/// and how long it is. All little-endian. Then the pictures.
 struct Reel {
-    let rate: Double
-    let count: Int
+    /// Two neighbouring pictures and how far it is from the first to the second.
+    struct Blend: Equatable {
+        var from: Int
+        var to: Int
+        var share: Double
+    }
+
+    private struct Strip {
+        var moments: [Double] = []
+        var first = 0
+    }
+
     private let data: Data
-    private let starts: [Int]
+    private var strips: [Part: Strip] = [:]
+    private var places: [Range<Int>] = []
+
+    var count: Int { places.count }
 
     init?(_ data: Data) {
-        func number(_ index: Int) -> Int {
-            let at = data.startIndex + 4 + index * 4
-            return (0..<4).reduce(0) { $0 | Int(data[at + $1]) << (8 * $1) }
-        }
-        guard data.count > 16, data.prefix(4) == Data("REEL".utf8) else { return nil }
-        let count = number(1)
-        guard count > 0, data.count >= 12 + (count + 1) * 4 else { return nil }
-        let starts = (0...count).map { number(2 + $0) }
-        guard starts[count] == data.count, zip(starts, starts.dropFirst()).allSatisfy(<) else { return nil }
-        self.rate = Double(number(0))
-        self.count = count
+        guard data.count > 8, data.prefix(4) == Data("REE2".utf8) else { return nil }
         self.data = data
-        self.starts = starts
+        var at = 4
+        func number() -> Int? {
+            guard at + 4 <= data.count else { return nil }
+            let start = data.startIndex + at
+            at += 4
+            return (0..<4).reduce(0) { $0 | Int(data[start + $1]) << (8 * $1) }
+        }
+        guard let parts = number(), parts < 64 else { return nil }
+        for _ in 0..<parts {
+            guard at + 8 <= data.count else { return nil }
+            let letters = data[(data.startIndex + at)..<(data.startIndex + at + 8)].filter { $0 != 0 }
+            at += 8
+            guard let part = Part(rawValue: String(decoding: letters, as: UTF8.self)), let pictures = number(), pictures > 0
+            else { return nil }
+            var strip = Strip(first: places.count)
+            for _ in 0..<pictures {
+                guard let moment = number(), let start = number(), let length = number(),
+                      length > 0, start + length <= data.count
+                else { return nil }
+                strip.moments.append(Double(Float(bitPattern: UInt32(moment))))
+                places.append(start..<(start + length))
+            }
+            strips[part] = strip
+        }
+        guard strips.count == Part.allCases.count else { return nil }
     }
 
     subscript(picture: Int) -> Data {
-        data[(data.startIndex + starts[picture])..<(data.startIndex + starts[picture + 1])]
+        let place = places[picture]
+        return data[(data.startIndex + place.lowerBound)..<(data.startIndex + place.upperBound)]
     }
 
-    func picture(at seconds: Double) -> Int {
-        max(0, min(count - 1, Int((seconds * rate).rounded())))
+    func blend(_ part: Part, at moment: Double) -> Blend {
+        guard let strip = strips[part] else { return Blend(from: 0, to: 0, share: 0) }
+        let moments = strip.moments
+        guard let next = moments.firstIndex(where: { $0 > moment }) else {
+            let last = strip.first + moments.count - 1
+            return Blend(from: last, to: last, share: 0)
+        }
+        guard next > 0 else { return Blend(from: strip.first, to: strip.first, share: 0) }
+        let share = (moment - moments[next - 1]) / (moments[next] - moments[next - 1])
+        return Blend(from: strip.first + next - 1, to: strip.first + next, share: share)
+    }
+
+    /// The pictures of a part, for unpacking them ahead of time.
+    func pictures(of part: Part) -> Range<Int> {
+        guard let strip = strips[part] else { return 0..<0 }
+        return strip.first..<(strip.first + strip.moments.count)
     }
 }

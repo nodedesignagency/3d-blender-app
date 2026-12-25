@@ -3,7 +3,7 @@
 #
 #   ./scripts/run.sh                  # uses the booted simulator, or the newest iPhone
 #   ./scripts/run.sh "iPhone 16 Pro"  # uses a specific simulator
-#   BILLET_OPEN=ready ./scripts/run.sh   # opens on a moment: ready, pressed, open or done
+#   BILLET_OPEN=done ./scripts/run.sh    # opens on a moment: ready, holding, stamped, open or done
 #   BILLET_DEMO=1 ./scripts/run.sh       # holds the press by itself, over and over, for a recording
 #
 # Builds for release: the pictures are unpacked as they play, and a debug build would stutter.

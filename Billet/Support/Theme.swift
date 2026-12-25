@@ -1,24 +1,8 @@
 import CoreText
 import SwiftUI
 
-/// Cold steel and what's hot. Orange is only ever heat: the name, and the button being held.
-enum Theme {
-    static let paper = Color(hex: 0xF1F1F3)
-    static let ink = Color(hex: 0x0A0B0E)
-    static let ember = Color(hex: 0xFF5A14)
-}
-
-extension Color {
-    init(hex: UInt32) {
-        self.init(
-            red: Double((hex >> 16) & 0xFF) / 255,
-            green: Double((hex >> 8) & 0xFF) / 255,
-            blue: Double(hex & 0xFF) / 255)
-    }
-}
-
-/// Geist for the words, and Archivo for the name of the app: the same letters that are stamped
-/// into the card. Both are under the Open Font License.
+/// Geist for the words, and Archivo for the name of the app and the button: the same letters
+/// that are stamped into the card. Both are under the Open Font License.
 enum Typeface {
     static let regular = "Geist-Regular"
     static let medium = "Geist-Medium"
@@ -36,10 +20,44 @@ enum Typeface {
 }
 
 enum Motion {
-    /// Words arriving: quick off the mark, then settling.
+    /// Arriving: quick off the mark, then settling.
     static func arrive(after delay: Double = 0) -> Animation {
         .timingCurve(0.23, 1, 0.32, 1, duration: 0.7).delay(delay)
     }
 
-    static let leave = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.22)
+    static let leave = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.24)
+}
+
+/// Words and buttons sharpen out of a blur, and leave the same way.
+struct Sharpen: ViewModifier {
+    let isShown: Bool
+    var delay = 0.0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(isShown ? 1 : 0)
+            .blur(radius: isShown || reduceMotion ? 0 : 9)
+            .offset(y: isShown || reduceMotion ? 0 : 6)
+            .animation(isShown ? Motion.arrive(after: delay) : Motion.leave, value: isShown)
+            .accessibilityHidden(!isShown)
+    }
+}
+
+extension View {
+    func sharpens(when isShown: Bool, after delay: Double = 0) -> some View {
+        modifier(Sharpen(isShown: isShown, delay: delay))
+    }
+
+    /// Apple's Liquid Glass; before iOS 26 there isn't any, and it's frosted instead.
+    @ViewBuilder
+    func liquidGlass(in shape: some Shape) -> some View {
+        if #available(iOS 26.0, *) {
+            glassEffect(Glass.regular.tint(Color.white.opacity(0.10)).interactive(), in: shape)
+        } else {
+            background(.white.opacity(0.10), in: shape)
+                .background(.ultraThinMaterial, in: shape)
+                .overlay { shape.stroke(.white.opacity(0.28), lineWidth: 0.75) }
+        }
+    }
 }

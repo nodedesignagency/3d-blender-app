@@ -7,49 +7,69 @@ func check(_ truth: Bool, _ what: String) {
 }
 
 let tick = 1.0 / 60
-func play(_ run: inout PressRun, for seconds: Double) -> [PressRun.Event] {
-    (0..<Int((seconds / tick).rounded())).flatMap { _ in run.advance(by: tick) }
+@discardableResult
+func play(_ press: inout Press, for seconds: Double, _ each: (Press) -> Void = { _ in }) -> [Press.Event] {
+    (0..<Int((seconds / tick).rounded())).flatMap { _ -> [Press.Event] in
+        let events = press.advance(by: tick)
+        each(press)
+        return events
+    }
 }
+func isStrain(_ event: Press.Event) -> Bool { if case .strain = event { true } else { false } }
 
-var run = PressRun()
-_ = play(&run, for: 2)
-check(run.head == Beat.rest, "the press waits")
-_ = play(&run, for: 1)
-check(run.head > Beat.rest && run.stage == .ready, "left alone, it gives a little")
+var press = Press()
+var lights: Set<Bool> = []
+play(&press, for: 12) { lights.insert($0.shot.light > 0) }
+check(press.shot.part == .hold && press.shot.moment == 0 && lights == [true, false], "left alone, the press doesn't move: only the light does")
 
-run.hold()
-let start = run.head
-_ = run.advance(by: tick)
-check(run.head > start && run.stage == .falling, "it moves on the first frame of the touch")
-_ = play(&run, for: 0.1)
-run.letGo()
-var events = play(&run, for: 0.6)
-check(events.isEmpty && run.stage == .ready && run.head == Beat.rest, "let go early and it backs off, with no slam")
+press.hold()
+press.advance(by: tick).forEach { _ in }
+check(press.shot.moment > 0, "it moves on the first frame of the touch")
+play(&press, for: 0.12)
+press.letGo()
+var events = play(&press, for: 1)
+check(events.isEmpty && press.stage == .ready && press.line == .tooSoon, "a tap does nothing but say to keep holding")
+play(&press, for: 2)
+check(press.line == .invite, "and then it asks again")
 
-run.hold()
-events = play(&run, for: 0.5)
-check(events == [.slam] && run.stage == .pressed, "held, it slams once")
-var low = 9.0, high = 0.0
-for _ in 0..<600 { _ = run.advance(by: tick); low = min(low, run.head); high = max(high, run.head) }
-check(run.stage == .pressed && low >= Beat.hit && high <= Beat.lift, "held for ten seconds, it stays down and glows")
-run.letGo()
-events = play(&run, for: 8)
+press.hold()
+events = play(&press, for: 1.6)
+check(!events.contains(.bite) && events.contains(.touchdown) && press.stage == .holding, "at 1.6 seconds it has touched the card and not bitten")
+let far = press.progress
+press.letGo()
+play(&press, for: 0.2)
+check(press.progress < far && press.progress > 0.5, "let go there and it backs off, bit by bit")
+press.hold()
+events = play(&press, for: 0.7)
+check(events.contains(.bite), "catch it on the way up and it carries on from there")
+var steady: [Double] = []
+events = play(&press, for: 10) { if $0.shot.part == .glow { steady.append($0.shot.moment) } }
+check(events.isEmpty && press.stage == .stamped && steady.allSatisfy { (0...1).contains($0) }, "held on for ten seconds, it stays down and glows")
+let jumps = zip(steady, steady.dropFirst()).map { abs($1 - $0) }.max() ?? 1
+check(jumps < 0.03, "the glow never jumps")
+press.letGo()
+events = play(&press, for: 7)
 check(events == [.lift, .roller, .roller, .roller, .roller, .arrived], "letting go lifts it, the rollers tick, and the card arrives")
-check(run.stage == .done && run.head == Beat.end, "it stops on the last picture")
-run.hold()
-check(run.stage == .done, "the finished card can't be pressed again")
-run.restart()
-check(run == PressRun(), "it starts again")
+check(press.stage == .done && press.shot == Press.Shot(part: .open, moment: Beat.openEnd), "it stops on the last picture")
+press.hold()
+check(press.stage == .done, "the finished card can't be pressed again")
+press.restart()
+check(press == Press(), "it starts again")
 
-run.hold()
-_ = play(&run, for: 0.38)
-run.letGo()
-events = play(&run, for: 8)
-check(events.first == .slam && events.last == .arrived, "let go at the last moment and it still lands")
+press.hold()
+events = play(&press, for: Beat.full + 0.05)
+check(events.filter(isStrain).count == 9 && events.last == .bite, "nine firmer and firmer nudges, then the bite")
+press.letGo()
+events = play(&press, for: 0.15)
+check(events.isEmpty, "let go on the bite and it still stays down long enough to feel")
 
-let file = URL(fileURLWithPath: CommandLine.arguments[1])
-let reel = Reel(try! Data(contentsOf: file))!
-check(reel.count == Int(reel.rate * 7.4), "the reel has \(reel.count) pictures at \(Int(reel.rate)) a second")
-check((0..<reel.count).allSatisfy { reel[$0].starts(with: [0xFF, 0xD8]) }, "every one is a JPEG")
-check(reel.picture(at: Beat.end) == reel.count - 1 && reel.picture(at: 99) == reel.count - 1 && reel.picture(at: -1) == 0, "no moment is off the end of it")
-check(Reel(Data("REEL".utf8)) == nil && Reel(Data(count: 64)) == nil, "a broken file is refused")
+let reel = Reel(try! Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1])))!
+check((0..<reel.count).allSatisfy { reel[$0].starts(with: [0xFF, 0xD8]) }, "all \(reel.count) pictures are JPEGs")
+check(Part.allCases.allSatisfy { !reel.pictures(of: $0).isEmpty }, "every part has some")
+let quarter = reel.blend(.glow, at: 0.25)
+check(quarter.to == quarter.from + 1 && abs(quarter.share - 0.25) < 0.001, "a quarter of the way between two moments is a quarter of the next picture")
+for (part, end) in [(Part.idle, 1.0), (.hold, Beat.full), (.stamp, Beat.stampEnd), (.glow, 1), (.open, Beat.openEnd)] {
+    let strip = reel.pictures(of: part), last = reel.blend(part, at: end), past = reel.blend(part, at: 99), before = reel.blend(part, at: -1)
+    check((last.share < 0.001 ? last.from : last.to) == strip.upperBound - 1 && past.to == strip.upperBound - 1 && before.from == strip.lowerBound, "\(part.rawValue): \(strip.count) pictures, ending on time")
+}
+check(Reel(Data("REE2".utf8)) == nil && Reel(Data(count: 64)) == nil, "a broken file is refused")

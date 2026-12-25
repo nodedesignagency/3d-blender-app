@@ -2,20 +2,20 @@ import Observation
 import SwiftUI
 import UIKit
 
-/// Runs the press: takes the finger, moves the film on with every screen refresh, and tells the
-/// words, the button and the phone's motor what happened.
+/// Runs the press: takes the finger, moves it on with every refresh of the screen, and passes on
+/// what happened to the words, the button and the phone's motor.
 @MainActor
 @Observable
 final class PressModel {
-    enum Words: Equatable { case invite, none, finished }
-
-    private(set) var stage = PressRun.Stage.ready
+    private(set) var stage = Press.Stage.ready
+    private(set) var line = Press.Line.invite
     private(set) var isHeld = false
-    private(set) var words = Words.invite
+    private(set) var progress = 0.0
+    private(set) var hasArrived = false
     /// Rises by one when the film should fade to where it is now rather than run there.
     private(set) var cuts = 0
 
-    @ObservationIgnored private(set) var run = PressRun()
+    @ObservationIgnored private(set) var press = Press()
     @ObservationIgnored var prefersStillness = false
     private let heavy = UIImpactFeedbackGenerator(style: .heavy)
     private let rigid = UIImpactFeedbackGenerator(style: .rigid)
@@ -25,32 +25,30 @@ final class PressModel {
     init() {
         let settings = ProcessInfo.processInfo.environment
         if let moment = settings["BILLET_OPEN"], !moment.isEmpty {
-            run.open(at: moment)
-            words = run.stage == .done ? .finished : run.stage == .ready ? .invite : .none
+            press.open(at: moment)
+            hasArrived = press.stage == .done
             follow()
         }
         if settings["BILLET_DEMO"] == "1" { startDemo() }
     }
 
     func hold() {
-        guard run.stage == .ready || run.stage == .falling else { return }
+        guard press.stage == .ready || press.stage == .holding else { return }
         if prefersStillness {
-            run.finish()
+            press.finish()
+            hasArrived = true
             cuts += 1
-            words = .finished
             heavy.impactOccurred()
-            follow()
-            return
+        } else {
+            press.hold()
+            for motor in [heavy, rigid, soft] { motor.prepare() }
+            soft.impactOccurred(intensity: 0.6)
         }
-        run.hold()
-        words = .none
-        for motor in [heavy, rigid, soft] { motor.prepare() }
-        soft.impactOccurred(intensity: 0.7)
         follow()
     }
 
     func letGo() {
-        run.letGo()
+        press.letGo()
         follow()
     }
 
@@ -58,48 +56,50 @@ final class PressModel {
     func pressOnce() {
         hold()
         Task {
-            try? await Task.sleep(for: .seconds(0.9))
+            try? await Task.sleep(for: .seconds(Beat.full + 0.5))
             letGo()
         }
     }
 
     func restart() {
-        run.restart()
+        press.restart()
+        hasArrived = false
         cuts += 1
-        words = .invite
         follow()
     }
 
     func advance(by step: Double) {
-        for event in run.advance(by: step) {
+        for event in press.advance(by: step) {
             switch event {
-            case .slam:
+            case .strain(let strength): soft.impactOccurred(intensity: 0.25 + 0.55 * strength)
+            case .touchdown: rigid.impactOccurred(intensity: 0.6)
+            case .bite:
                 heavy.impactOccurred(intensity: 1)
                 rigid.impactOccurred(intensity: 1)
             case .lift: soft.impactOccurred(intensity: 0.8)
             case .roller: soft.impactOccurred(intensity: 0.45)
-            case .arrived: words = .finished
+            case .arrived: hasArrived = true
             }
         }
-        // Let go too early, and it's back where it started.
-        if run.stage == .ready, words == .none { words = .invite }
         follow()
     }
 
-    /// Only what changed, so the words aren't laid out again on every frame.
+    /// Only what changed, so nothing is laid out again for no reason.
     private func follow() {
-        if stage != run.stage { stage = run.stage }
-        if isHeld != run.isHeld { isHeld = run.isHeld }
+        if stage != press.stage { stage = press.stage }
+        if line != press.line { line = press.line }
+        if isHeld != press.isHeld { isHeld = press.isHeld }
+        if progress != press.progress { progress = press.progress }
     }
 
     private func startDemo() {
         demo = Task {
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(1.8))
+                try? await Task.sleep(for: .seconds(2.2))
                 hold()
-                try? await Task.sleep(for: .seconds(1.1))
+                try? await Task.sleep(for: .seconds(Beat.full + 0.75))
                 letGo()
-                try? await Task.sleep(for: .seconds(8.5))
+                try? await Task.sleep(for: .seconds(8))
                 restart()
             }
         }

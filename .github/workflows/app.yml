@@ -2,6 +2,7 @@
 # a cloud session has no Xcode, so this is how a change is known to compile before it's pulled.
 name: App
 
+# Turned off in the repository settings (25 Dec): it emailed the user whenever GitHub had no Mac free.
 on:
   push:
     paths: ["Billet/**", "Billet.xcodeproj/**", ".github/workflows/app.yml"]

@@ -1,0 +1,32 @@
+<!doctype html><meta charset=utf-8><title>Billet, as the app would show it</title>
+<style>
+@font-face{font-family:G4;src:url(../../Billet/Resources/Geist-Regular.ttf)}@font-face{font-family:G5;src:url(../../Billet/Resources/Geist-Medium.ttf)}@font-face{font-family:A;src:url(../../Billet/Resources/Archivo-Stamp.ttf)}
+*{box-sizing:border-box}body{margin:0;background:#000;-webkit-font-smoothing:antialiased}.p{position:relative;width:393px;height:852px;overflow:hidden;color:#fff;background:#000}.p>*,.k>*,#lamp>*{position:absolute}
+.p>img,#lamp,#lamp img{inset:0;width:393px;height:852px}.sh{left:0;right:0;bottom:0;height:340px;background:linear-gradient(#0000,#0000009e 40%,#000000eb)}.st{left:0;right:0;top:0;height:120px;background:linear-gradient(#00000080,#0000)}
+.i{left:133.500px;top:11px;width:126px;height:37px;border-radius:19px;background:#000}.t{left:52px;top:19px;font:17px/22px G5}.home{left:127px;width:139px;bottom:8px;height:5px;border-radius:3px;background:#fff}
+.logo{left:0;right:0;top:71px;text-align:center;font:15px/20px A;letter-spacing:1.600px}.g{left:32px;right:32px;bottom:184px;text-align:center;font:17px/22px G5;letter-spacing:-.25px;color:#ffffffe6}
+.k{left:132.500px;bottom:42px;width:128px;height:128px}.k img{inset:0;width:128px;height:128px}.k b{inset:0;display:flex;align-items:center;justify-content:center;font:14px A;letter-spacing:.6px;color:#ffffffeb;text-shadow:0 1px 1px #000b}
+.w{left:24px;right:24px;text-align:center}.h{bottom:210px;font:36px/46px G5;letter-spacing:-1.600px}.l{bottom:176px;font:16px/21px G4;color:#ffffffa8}.b{bottom:82px;height:58px;border-radius:29px;font:17px/58px G5;letter-spacing:-.25px;background:#ffffff1c;box-shadow:inset 0 1px .5px #fff6,inset 0 -1px .5px #fff2,inset 0 0 0 .5px #ffffff38;backdrop-filter:blur(9px) brightness(1.15)}.q{bottom:34px;font:16px/48px G5;letter-spacing:-.2px;color:#ffffffbf}
+#f{left:171px;bottom:82px;width:50px;height:50px;border-radius:50%;background:#ffffff40;border:1.500px solid #ffffff90}
+</style>
+<div class=p><img id=a><img id=b><div id=lamp><img id=la><img id=lb></div><div class=sh></div><div class=st></div><div id=top style="left:0;right:0;top:0;height:170px;background:linear-gradient(#000 62%,#0000)"></div><div class=t>9:41</div><div class=i></div>
+<svg style="right:34px;top:23px" width=78 height=14 fill=#fff><rect y=8 width=3 height=4 rx=1 /><rect x=5 y=6 width=3 height=6 rx=1 /><rect x=10 y=3 width=3 height=9 rx=1 /><rect x=15 width=3 height=12 rx=1 /><path d="M25 4.200a11 11 0 0 1 15 0l-1.700 1.800a8.500 8.500 0 0 0-11.600 0zM27.800 7.200a7 7 0 0 1 9.400 0l-1.700 1.800a4.500 4.500 0 0 0-6 0zM30.600 10.100a3 3 0 0 1 3.800 0l-1.900 2z"/><rect x=47.500 y=.5 width=24 height=12 rx=3.800 fill=none stroke=#fff opacity=.4 /><rect x=49.500 y=2.500 width=20 height=8 rx=2 /><rect x=73 y=4.500 width=1.500 height=4 rx=.8 opacity=.5 /></svg>
+<div class=logo id=logo>BILLET</div>
+<div class=g id=invite>A steel card with your name in it</div><div class=g id=keepHolding>Keep holding</div><div class=g id=letGo>Let go</div><div class=g id=tooSoon>Hold it until it glows all the way round</div>
+<div class=k id=k><img src="../../Billet/Assets.xcassets/button-up-cold.imageset/button-up-cold.png"><img id=uh src="../../Billet/Assets.xcassets/button-up-hot.imageset/button-up-hot.png"><img id=ur src="../../Billet/Assets.xcassets/button-up-hot.imageset/button-up-hot.png" style="-webkit-mask:radial-gradient(#0000 65%,#000 65.500%)"><img id=dc src="../../Billet/Assets.xcassets/button-down-cold.imageset/button-down-cold.png"><img id=dh src="../../Billet/Assets.xcassets/button-down-hot.imageset/button-down-hot.png"><b id=cap>HOLD</b></div>
+<div class="w h" id=h>Now press yours.</div><div class="w l" id=l>This one belongs to Milo.</div><div class="w b" id=btn>Make my card</div><div class="w q" id=q>I already have one</div><div id=f></div><div class=home></div></div>
+<script src="../../build/preview/frames.js"></script>
+<script>
+// The words, the fades and the button are WelcomeView.swift's and HoldButton.swift's, drawn again: change both.
+const $=i=>document.getElementById(i),ez=x=>1-Math.pow(1-Math.min(1,Math.max(0,x)),4),pic=n=>'../../build/preview/'+String(n).padStart(4,'0')+'.jpg',shown={},since=(i,test)=>{let k=i;while(k>0&&test(FRAMES[k-1])===test(FRAMES[i]))k--;return k===0?9:(i-k)/60};
+function sharpen(id,i,test,delay=0){const on=test(FRAMES[i]),t=since(i,test),v=on?ez((t-delay)/.7):1-ez(t/.24);const e=$(id);e.style.opacity=v;e.style.filter=v>.999?'none':`blur(${9*(1-v)}px)`;e.style.transform=`translateY(${6*(1-v)}px)`}
+async function show(i){const f=FRAMES[i],busy=x=>x.stage!=='open'&&x.stage!=='done',set=(id,n)=>{if(shown[id]!==n){shown[id]=n;$(id).src=pic(n)}return $(id).decode()};
+await Promise.all([set('a',f.a),set('b',f.b)]);$('b').style.opacity=f.s;
+let k=i;while(k>0&&!FRAMES[k].lit)k--;const L=FRAMES[k],lit=f.lit?Math.min(1,since(i,x=>x.lit)/.8):Math.max(0,1-since(i,x=>x.lit)/.18);
+if(L.lm>0&&lit>0){await Promise.all([set('la',L.la),set('lb',L.lb)]);$('lb').style.opacity=L.ls}$('lamp').style.opacity=L.lm>0?lit:0;
+for(const n of ['invite','keepHolding','letGo','tooSoon'])sharpen(n,i,x=>x.line===n);sharpen('logo',i,x=>x.stage==='ready'||x.arrived);sharpen('k',i,busy);
+const sec=`conic-gradient(#000 ${f.p*360}deg,#0000 ${f.p*360+.5}deg)`;for(const n of ['uh','dh'])$(n).style.webkitMask=sec;
+$('top').style.opacity=busy(f)?0:Math.min(1,Math.max(0,(since(i,busy)-1.6)/1.6));const down=f.held?ez(since(i,x=>x.held)/.08):1-ez(since(i,x=>x.held)/.22);for(const n of ['dc','dh'])$(n).style.opacity=down;$('ur').style.opacity=f.stage==='ready'?.17*(1-Math.cos(i/60*Math.PI*2/3)):0;
+$('cap').textContent=f.stage==='stamped'?'LET GO':'HOLD';$('cap').style.fontSize=f.stage==='stamped'?'12px':'14px';if(busy(f))$('k').style.transform=`scale(${1-.025*down})`;
+$('f').style.opacity=down;['h','l','btn','q'].forEach((n,j)=>sharpen(n,i,x=>x.arrived,j*.06))}
+</script>
