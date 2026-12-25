@@ -60,8 +60,8 @@ for i in range(44):
 def pose(part, t):
     """Sets the whole scene. Only `open` moves the card and the camera."""
     opened = part == 'open'; held = {'idle': 0, 'hold': t}.get(part, FULL); hit = t if part == 'stamp' else 9
-    # the press: slack taken up at once, then down with a growing weight, then a last bite as it squeezes
-    x = span(held, 0, TOUCHDOWN); down = .045 * out(span(held, 0, .10)) + .955 * x ** 1.55; lifted = curve(.36, 0, .14, 1)(span(t, .06, UP)) if opened else 0
+    # the press: it answers the finger at once but gently, gathers speed evenly, then a last bite as it squeezes
+    x = span(held, 0, TOUCHDOWN); down = .4 * x + .6 * x * x; lifted = curve(.36, 0, .14, 1)(span(t, .06, UP)) if opened else 0
     press.location.z = ((GAP - (GAP - T) * down) if not opened else T + (GAP - T) * lifted) - GAP
     s = math.exp(-hit / .085) if part == 'stamp' else .35 * math.exp(-(held - TOUCHDOWN) / .06) if part == 'hold' and held >= TOUCHDOWN else 0          # a small jolt as it touches, a big one as it bites
     go_ = 2.95 * inout(span(t, RIDE, THERE)) if opened else 0; turn.location = (.02, -.06 - go_, .003 - .012 * s); turn.rotation_euler.z = math.radians(-2.2 + (2.2 * inout(span(t, RIDE, THERE)) if opened else 0))
@@ -100,12 +100,13 @@ else:
             if os.path.exists(path): continue
             # what moves gets a key a 120th either side, so it blurs as it would on film
             for o in objs: o.animation_data_clear()
-            if fast:
+            blurred = fast and not (part == 'hold' and t == 0)       # at rest it has to match the idle pictures exactly
+            if blurred:
                 for fr, d in ((1, -1/120), (3, 1/120)):
                     pose(part, max(0, t + d))
                     for o in objs: o.keyframe_insert('location', frame=fr); o.keyframe_insert('rotation_euler', frame=fr)
                     for x in sparks: x[0].keyframe_insert('scale', frame=fr)
-            pose(part, t); sc.frame_set(2); sc.render.use_motion_blur = fast; sc.render.motion_blur_shutter = .9
+            pose(part, t); sc.frame_set(2); sc.render.use_motion_blur = blurred; sc.render.motion_blur_shutter = .9
             sc.render.filepath = path; bpy.ops.render.render(write_still=True); done += 1
             if done % 10 == 0: print('DONE', part, i, '%.1fs each' % ((time.time() - start) / done), flush=True)
     print('ALL DONE', flush=True)

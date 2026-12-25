@@ -83,9 +83,10 @@ final class FilmView: UIView {
         guard let last else { return }
         let step = link.targetTimestamp - last
         model.advance(by: step)
-        // The light leaves quickly under a finger, and comes back slowly.
+        // The light's pictures show the press at rest, so under a finger it has to be gone before
+        // the press has moved far enough to be seen twice.
         let wanted = model.press.shot.lightShare
-        let pace = step / (wanted < lightShare ? 0.18 : 0.8)
+        let pace = step / (wanted < lightShare ? 0.04 : 0.8)
         lightShare = wanted < lightShare ? max(wanted, lightShare - pace) : min(wanted, lightShare + pace)
         show(waiting: false)
     }

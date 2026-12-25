@@ -23,7 +23,7 @@ struct HoldButton: View {
             // The groove warms and cools while it waits: something to press.
             if model.stage == .ready, !reduceMotion {
                 picture("button-up-hot")
-                    .mask { Circle().strokeBorder(lineWidth: Self.size * 0.14) }
+                    .mask { Circle().strokeBorder(lineWidth: Self.size * 0.16) }
                     .phaseAnimator([0.0, 0.34]) { glow, share in
                         glow.opacity(share)
                     } animation: { _ in

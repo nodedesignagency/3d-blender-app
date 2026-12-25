@@ -7,8 +7,8 @@ import json, pathlib, struct, subprocess, sys, tempfile
 folder = pathlib.Path(sys.argv[1]); width = int(sys.argv[2]) if len(sys.argv) > 2 else 0; quality = sys.argv[3] if len(sys.argv) > 3 else '4'
 OUT = pathlib.Path(__file__).resolve().parents[2] / 'Billet/Resources/press.reel'; times = json.loads((folder / 'times.json').read_text())
 size = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', str(folder / 'hold/0000.png')], capture_output=True, text=True, check=True).stdout.strip().split(',')
-W, H = map(int, size); w = (width or W) // 2 * 2; h = round(w * H / W / 2) * 2; blur = W / 401; hot = 'clip(r(X,Y)-b(X,Y)*1.25-70,0,255)'
-haze = (f"[0]format=gbrp,split[pic][src];[src]geq=r='{hot}':g='{hot}*0.34':b='{hot}*0.05',split[a][b];[a]gblur={5.3 * blur:.1f}[c];[b]gblur={26 * blur:.1f}[e];"
+W, H = map(int, size); w = (width or W) // 2 * 2; h = round(w * H / W / 2) * 2; blur = W / 401; hot = 'colorchannelmixer=rr=1:rb=-1.25:gr=0.34:gg=0:gb=-0.425:br=0.05:bb=-0.0625,lutrgb=r=val-70:g=val-23.8:b=val-3.5'
+haze = (f"[0]format=gbrp,split[pic][src];[src]{hot},split[a][b];[a]gblur={5.3 * blur:.1f}[c];[b]gblur={26 * blur:.1f}[e];"
         "[c]colorlevels=romax=0.42:gomax=0.42:bomax=0.42[c2];[c2][e]blend=all_mode=screen[g];[pic][g]blend=all_mode=screen,"
         f"scale={w}:{h}:flags=lanczos,format=yuvj444p")
 parts = []

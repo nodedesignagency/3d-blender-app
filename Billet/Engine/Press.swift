@@ -122,7 +122,8 @@ struct Press: Equatable {
 
         case .holding:
             line = .tooSoon
-            held -= step * 2.2
+            // It gives for a moment, lifts, and settles rather than stopping dead.
+            held -= step * min(2.2 * min(1, sinceLetGo / 0.15), 0.4 + 7 * held)
             if held <= 0 { (stage, time, held) = (.ready, 0, 0) }
 
         case .stamped:
