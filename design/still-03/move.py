@@ -77,7 +77,7 @@ def pose(part, t):
     co.location = at + Vector((.035 * math.sin(n) * s, 0, .075 * math.cos(n * .8) * s)); co.rotation_euler = (look - at).to_track_quat('-Z', 'Y').to_euler('XYZ', co.rotation_euler)
     f = co.rotation_euler.to_matrix() @ Vector((0, 0, -1)); cam.dof.focus_distance = (Vector((0, turn.location.y + NY * (1 - k), T)) - co.location).dot(f)
     w = span(t, RIDE + .7, END) if opened else 0; so.location = (-6.5 + 9.1 * out(w), -3.2, 8.6); aim(so, (0, -3, 0)); sweep.energy = 88 * inout(span(t, RIDE + .5, THERE)) if opened else 0
-    q = span(t, GLEAM, GLEAM + 1.25) if opened else 0; go.location = (-7.5 + 15 * curve(.45, .05, .40, 1)(q), -3.2, 8.8); go.rotation_euler = (0, math.atan2(go.location.x, 8.8), math.radians(-17)); gleam.energy = 700 if 0 < q < 1 else 0
+    q = span(t, GLEAM, GLEAM + 1.25) if opened else 0; go.location = (-7.5 + 15 * curve(.45, .05, .40, 1)(q), -3.2, 8.8); go.rotation_euler = (0, math.atan2(go.location.x, 8.8), math.radians(-17)); gleam.energy = 700 * min(1, (1 - q) / .3) if q > 0 else 0       # fades out: switched off, it flicks
     lift = inout(span(t, RIDE + .15, RIDE + .85)) * (1 - inout(span(t, THERE - .75, THERE + .15))) if opened else 0; key.energy = 3600 * (1 + .30 * lift); fill.energy = 1000 * lift
     p = t if part == 'idle' else 0; sh.location = (-9 + 18 * p, -8.5, 3.4); aim(sh, (-2.6 + 5.2 * p, -1.5, 3.2)); sheen.energy = 36 * math.sin(math.pi * p) ** 1.5
     for o, p0, v, life, size in sparks:
